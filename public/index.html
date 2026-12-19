@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NewIscord</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ff7a59'/><stop offset='1' stop-color='%23f7b538'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><g transform='translate(4 4) scale(.75)' fill='white'><path opacity='.6' d='M15 4h10a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4v3.5L21.5 17H15a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z'/><path d='M7 11h10a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4h-6l-4 4v-4a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4z'/></g></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    document.documentElement.dataset.theme =
+      localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  </script>
+  <script>
+    // The app needs its server (logins and live chat), which a file opened from disk can't reach.
+    // If the page was opened that way, jump to the running server, or explain how to start it.
+    if (!/^https?:$/.test(location.protocol)) {
+      window.OPENED_FROM_FILE = true;
+      const showHelp = () => {
+        document.getElementById('file-warning').classList.remove('hidden');
+        // Inline styles, since styles.css may not load in a file preview.
+        document.getElementById('auth').style.display = 'none';
+        document.getElementById('app').style.display = 'none';
+      };
+      fetch('http://localhost:3000/', { mode: 'no-cors' })
+        .then(() => location.replace('http://localhost:3000/' + location.hash))
+        .catch(() => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', showHelp) : showHelp()));
+    }
+  </script>
+</head>
+<body>
+  <!-- Shown only when index.html is opened from disk and the server isn't running -->
+  <div id="file-warning" class="auth hidden">
+    <div class="auth-card">
+      <h1>Start the server first</h1>
+      <p class="muted">NewIscord runs through its own server, so opening <code class="md-code">index.html</code> directly can't log you in or chat.</p>
+      <ol class="file-steps">
+        <li>Open a terminal in the <code class="md-code">NewIscord</code> folder.</li>
+        <li>Run <code class="md-code">npm install</code> (first time only), then <code class="md-code">npm start</code>.</li>
+        <li>Open <a href="http://localhost:3000">http://localhost:3000</a>.</li>
+      </ol>
+      <button class="btn primary wide" onclick="location.reload()">I started it, try again</button>
+    </div>
+  </div>
+  <!-- Auth -->
+  <div id="auth" class="auth hidden">
+    <form id="auth-form" class="auth-card" autocomplete="on">
+      <div class="auth-logo"></div>
+      <h1 id="auth-title">Welcome back!</h1>
+      <p id="auth-sub" class="muted">Good to see you again.</p>
+      <label>Username<input id="auth-username" name="username" autocomplete="username" required maxlength="32" /></label>
+      <label>Password<input id="auth-password" name="password" type="password" autocomplete="current-password" required /></label>
+      <div id="auth-error" class="error"></div>
+      <button type="submit" class="btn primary wide" id="auth-submit">Log in</button>
+      <p class="muted small"><span id="auth-switch-text">Need an account?</span> <a href="#" id="auth-switch">Register</a></p>
+    </form>
+  </div>
+
+  <!-- App -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="brand"><span id="brand-logo" class="brand-logo"></span><span class="brand-name">NewIscord</span></div>
+      <nav id="server-rail" class="spaces" aria-label="Servers"></nav>
+      <div class="topbar-right">
+        <button id="theme-toggle" class="icon-btn" aria-label="Switch theme"></button>
+        <button id="me-btn" class="me-btn" aria-label="Your account">
+          <div id="me-avatar" class="avatar sm"></div>
+          <span id="me-name" class="me-name"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar">
+        <header id="sidebar-header" class="sidebar-header"></header>
+        <div id="sidebar-body" class="sidebar-body"></div>
+      </aside>
+
+      <main class="chat">
+        <header id="chat-header" class="chat-header"></header>
+        <div class="chat-main">
+          <section class="chat-column">
+            <div id="messages" class="messages" role="log" aria-live="polite"></div>
+            <div class="composer-wrap">
+              <div id="typing" class="typing"></div>
+              <form id="composer" class="composer">
+                <textarea id="composer-input" rows="1" maxlength="2000" placeholder="Write a message"></textarea>
+                <button type="submit" class="send-btn" aria-label="Send">
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
+                </button>
+              </form>
+            </div>
+          </section>
+          <aside id="members" class="members"></aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal" class="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toasts" class="toasts"></div>
+
+  <!-- Context menu / popovers -->
+  <div id="popover" class="popover hidden"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="markdown.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
